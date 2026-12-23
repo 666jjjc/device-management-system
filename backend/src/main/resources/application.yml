@@ -1,0 +1,96 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /
+  tomcat:
+    uri-encoding: UTF-8
+
+spring:
+  application:
+    name: device-management-system
+  profiles:
+    active: dev
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://127.0.0.1:3306/device_management?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: ${DB_PASSWORD:YOUR_DB_PASSWORD}
+    hikari:
+      minimum-idle: 5
+      maximum-pool-size: 20
+      connection-timeout: 30000
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+      password:
+      database: 0
+      timeout: 3s
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 20MB
+  # ==================== Spring AI 2.0 接入 DeepSeek ====================
+  # 只需把 api-key 换成自己的 DeepSeek Key，或配置环境变量 DEEPSEEK_API_KEY
+  ai:
+    openai:
+      api-key: ${DEEPSEEK_API_KEY:}
+      base-url: https://api.deepseek.com
+      chat:
+        options:
+          model: deepseek-chat
+          temperature: 0.4
+      # 关闭 embedding，避免未配置时启动告警；本系统不依赖向量库
+      embedding:
+        enabled: false
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto
+      logic-delete-field: delFlag
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+  mapper-locations: classpath*:/mapper/**/*.xml
+
+# ==================== MinIO 对象存储 ====================
+minio:
+  endpoint: ${MINIO_ENDPOINT:http://127.0.0.1:9000}
+  access-key: ${MINIO_ACCESS_KEY:YOUR_MINIO_ACCESS_KEY}
+  secret-key: ${MINIO_SECRET_KEY:YOUR_MINIO_SECRET_KEY}
+  bucket: device-management
+  # 对外访问地址（浏览器能访问到的 MinIO 地址）
+  public-base-url: ${MINIO_PUBLIC_URL:http://127.0.0.1:9000}
+  # 预签名 URL 有效期（秒），默认 7 天
+  presigned-expiry: 604800
+
+# ==================== JWT ====================
+jwt:
+  # 生产环境请替换为至少 32 字节的随机字符串
+  secret: ${JWT_SECRET:YOUR_JWT_SECRET_AT_LEAST_32_BYTES_LONG}
+  # token 有效期（秒），默认 8 小时
+  expire: 28800
+  header: Authorization
+  prefix: "Bearer "
+
+# ==================== 业务配置 ====================
+dms:
+  # 操作日志开关
+  oper-log-enabled: true
+  # AI 会话保留轮数
+  ai-memory-turns: 10
+
+logging:
+  level:
+    root: info
+    com.dms.device: debug
+    org.springframework.ai: info
